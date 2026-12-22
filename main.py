@@ -128,10 +128,24 @@ def verify(request: Request, payload: Verification, x_ocr_key: str | None = Head
         part = payload.partNumber
         url = engine.build_roll_url(ac, part)
         # Only the generated official link is allowed. No arbitrary URL input.
+        print(
+            f"ECI PDF download started: constituency={ac}, part={part}",
+            flush=True,
+        )
         try:
             data = engine.download_pdf(url)
-        except (ValueError, OSError):
-            raise HTTPException(502, "Selected PDF unavailable. Check the official ECI listing.")
+        except (ValueError, OSError) as exc:
+            # This exception arises during the official PDF download, before
+            # any voter OCR. Never include the EPIC, API key, body, or card data.
+            reason = " ".join(str(exc).split())[:300]
+            print(
+                f"ECI PDF download failed: {type(exc).__name__}: {reason}",
+                flush=True,
+            )
+            raise HTTPException(
+                502, "Selected PDF unavailable. Check the official ECI listing."
+            ) from None
+        print(f"ECI PDF download succeeded: {len(data)} bytes", flush=True)
         with engine.fitz.open(stream=data, filetype="pdf") as doc:
             page_count = len(doc)
             if not 3 <= page_count <= 150:
