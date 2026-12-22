@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+__pycache__
+*.pyc
+*.pdf
+*.json
+tests
+nextjs-example
